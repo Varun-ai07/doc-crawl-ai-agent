@@ -1,14 +1,10 @@
-aiohttp
-beautifulsoup4
-langchain
-langchain-core
-langchain-community
-langchain-ollama
-chromadb
-streamlit
-python-dotenv
-openai
-torch
-transformers
-fastapi
-pydantic-ai
+# Exact runtime pins for `pip install -r requirements.txt`.
+# Mirrors [project].dependencies in pyproject.toml; pyproject is the source of truth.
+aiohttp==3.14.5
+beautifulsoup4==4.15.0
+chromadb==1.5.9
+ollama==0.6.5
+pydantic==2.14.4
+pydantic-settings==2.16.4
+streamlit==1.68.0
+tenacity==9.2.1

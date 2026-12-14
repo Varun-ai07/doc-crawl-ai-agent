@@ -1,16 +1,28 @@
 # Environment variables
 .env
+.env.*
+!.env.example
 
 # Python cache
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Test / tool caches
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
 
 # Virtual environments
 venv/
 .venv/
 
 # Vector databases / generated data
-data/
+data/*
+!data/.gitkeep
 .chromadb/
 
 # Logs

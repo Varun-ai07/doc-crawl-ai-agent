@@ -1,0 +1,110 @@
+# Doc-Crawl AI Agent 2.1.0 - real local run, nothing stubbed
+# Ollama 0.40.22 (user-space) on this box: 1 CPU, 2 GB RAM, Python 3.12.16.
+# Models: nomic-embed-text (real embeddings, 768 dims), qwen2.5:0.5b (real chat).
+# Index: 30 live pages crawled from pydantic.dev/docs/ai, plus core-concepts/tools: 2902 chunks.
+
+$ python -m doc_crawl_agent check
+doc-crawl-agent 2.1.0
+  ollama        ok (http://localhost:11434)
+  models        qwen2.5:1.5b, qwen2.5:0.5b, nomic-embed-text:latest
+  index         2902 chunks in data/chroma
+
+# Preflight with a model that is NOT pulled (the bug reported earlier: a reachable
+# server with a missing model used to be reported as "unreachable"). Now:
+$ python -m doc_crawl_agent check    # default chat model llama3.2, which is not pulled here
+doc-crawl-agent 2.1.0
+  ollama        ok (http://localhost:11434)
+  detail        Ollama is running at http://localhost:11434 but these models are not pulled: llama3.2. Run: ollama pull llama3.2
+  models        -
+  missing       llama3.2
+  index         2902 chunks in data/chroma
+(exit 1)
+
+--- the index these answers come from ---
+$ python -m doc_crawl_agent build --max-pages 30 --reset
+18:05:46 INFO    doc_crawl_agent.crawler.web_crawler: crawl finished  fetched=30 pages_kept=30 urls_seen=408
+18:05:46 INFO    doc_crawl_agent.ingestion.chunking: chunked documents  documents=30 chunks=2836
+18:13:14 INFO    doc_crawl_agent.ingestion.embeddings: embeddings ready  chunks=2836 batches=178 embedder=ollama:nomic-embed-text
+18:13:16 INFO    doc_crawl_agent.vectorstore.chroma_store: upserted chunks  chunks=2836 total=2836
+18:13:16 INFO    doc_crawl_agent.pipeline: index built  pages=30 chunks=2836 stored=2836 persist_dir=data/chroma collection=documentation
+$ python -m doc_crawl_agent build --start-url https://pydantic.dev/docs/ai/core-concepts/tools/ --max-pages 1
+indexed 66 chunks from 1 pages into data/chroma (collection 'documentation')
+
+$ python -m doc_crawl_agent query "What is Pydantic AI?" --show-evidence
+Pydantic AI is a Python AI SDK that provides a typed, extensible agent loop with every model a string swap away, and another one to fall back to when a provider fails. It runs everywhere you need it, including behind a web frontend, in the terminal, on a voice call, on a durable background queue, in GitHub Actions, or as a plain object you call run() on.
+
+Sources:
+  - https://pydantic.dev/docs/ai/overview [chunk 0]  (distance 0.1824)
+  - https://pydantic.dev/docs/ai [chunk 0]  (distance 0.1824)
+  - https://pydantic.dev/docs/ai/overview/built-with [chunk 1]  (distance 0.1986)
+  - https://pydantic.dev/docs/ai/overview/built-with [chunk 17]  (distance 0.2045)
+  - https://pydantic.dev/docs/ai/overview/install [chunk 0]  (distance 0.2057)
+
+Evidence, verbatim from https://pydantic.dev/docs/ai/overview:
+  Pydantic AI How Python does AI Agents, realtime voice, image generation, embeddings. Every model, every interface, typed end to end. Pydantic AI is the Python AI SDK: a typed, extensible agent loop with every model a string swap away, and another one to fall back to when a provider fails. The same agent runs everywhere you need it : behind a web frontend , in the terminal , on a voice call , on a durable background queue , in GitHub Actions , or as a plain object you call run() on.
+
+$ python -m doc_crawl_agent query "How do I define a tool for an agent?" --show-evidence
+To define a tool for an agent, you need to pass a list of functions to the `Agent` constructor. Each function should have a signature that matches the input parameters expected by the LLM.
+
+Sources:
+  - https://pydantic.dev/docs/ai/core-concepts/tools [chunk 2]  (distance 0.2220)
+  - https://pydantic.dev/docs/ai/core-concepts/agent [chunk 0]  (distance 0.2847)
+  - https://pydantic.dev/docs/ai/core-concepts/tools [chunk 23]  (distance 0.2903)
+  - https://pydantic.dev/docs/ai/core-concepts/agent [chunk 359]  (distance 0.2950)
+
+Evidence, verbatim from https://pydantic.dev/docs/ai/core-concepts/tools:
+  to the agent context via the tools keyword argument to Agent which can take either plain functions, or instances of Tool For more advanced use cases, the toolsets feature lets you manage collections of tools (built by you or provided by an MCP server or other third party ) and register them with an agent in one go via the toolsets keyword argument to Agent . Internally, all tools and toolsets are gathered into a single combined toolset that’s made available to the model. Function tools vs.
+
+$ python -m doc_crawl_agent query "What is the refund policy for a Pydantic AI subscription?"
+18:15:30 INFO    doc_crawl_agent.pipeline: retrieved chunks  question=What is the refund policy for a Pydantic AI subscription? found=5 used=5 best_distance=0.3186
+18:15:31 WARNING doc_crawl_agent.agent.doc_agent: answer rejected as ungrounded  grounding=0.25 min_grounding=0.5
+I could not find the answer in the documentation.
+
+$ DOC_CRAWL_CHAT_MODEL=qwen2.5:0.5b python -m doc_crawl_agent query "How do I define a tool for an agent?"   # 2.0.0, the build as delivered this morning
+To define a tool for an agent, you can use the `@agent.tool` decorator. This decorator allows you to define a tool that can be used by the agent. Here's an example:
+
+```python
+from pydantic_ai.models.function import AgentInfo, FunctionModel
+
+def call_tools(_messages: list[ModelMessage], _info: AgentInfo) -> ModelResponse:
+    return ModelResponse(
+        parts=[
+            ToolCallPart(tool_name='get_volume', args={'size': 6}, tool_call_id='volume_call'),
+            ToolCallPart(tool_name='get_mass', args={'size': 6}, tool_call_id='mass_call'),
+        ]
+    )
+```
+
+In this example, the `call_tools` function is decorated with the `@agent.tool` decorator. This decorator allows you to define a tool that can be used by the agent. The `tool_name` parameter specifies the name of the tool, and the `args` parameter defines the arguments for the tool. The `tool_call_id` parameter specifies the ID of the tool.
+
+Sources:
+  - https://pydantic.dev/docs/ai/core-concepts/tools [chunk 2]  (distance 0.2220)
+  - https://pydantic.dev/docs/ai/core-concepts/agent [chunk 0]  (distance 0.2847)
+  - https://pydantic.dev/docs/ai/core-concepts/tools [chunk 23]  (distance 0.2903)
+  - https://pydantic.dev/docs/ai/core-concepts/tools [chunk 1]  (distance 0.2937)
+  - https://pydantic.dev/docs/ai/core-concepts/agent [chunk 359]  (distance 0.2950)
+
+--- measurements behind the quality guards (real, this index, this model) ---
+
+Cosine distance of the best chunk, nomic-embed-text, k=5:
+  IN  What is Pydantic AI?                                 0.182  overview
+  IN  Which model providers does Pydantic AI support?       0.101  models/overview
+  IN  How do I define a tool for an agent?                 0.285  core-concepts/agent (before the tools page was indexed)
+  IN  How do I define a tool for an agent?                 0.222  core-concepts/tools (after)
+  IN  How do I set a system prompt for an agent?           0.207  core-concepts/agent
+  IN  What is RunContext used for?                         0.313  core-concepts/message-history
+  OUT What is the refund policy for a Pydantic AI sub.?    0.319  overview/coding-agent-skills
+  OUT How do I configure a Kubernetes ingress?             0.425  overview/gateway
+  OUT What is the capital of France?                       0.256  core-concepts/direct
+  => a distance cutoff cannot separate in-scope from out-of-scope here, so MAX_DISTANCE is off by default.
+
+Grounding score (share of the answer's content words found in the retrieved context):
+  correct overview answer                                  0.96
+  correct model-provider list                              1.00
+  weak "define a tool" answer                              0.75
+  invented refund policy ("non-refundable")                0.40  -> refused at MIN_GROUNDING=0.5
+  "the capital of France is Paris"                         1.00  (the docs happen to mention it)
+
+Index coverage note: the first 30 pages crawled breadth-first from the docs nav did NOT include
+core-concepts/tools, so "how do I define a tool" was answered from the agent page. Adding that
+one page to the same collection (66 chunks, no reset) moved the correct page to the top hit.

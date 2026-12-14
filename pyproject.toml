@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "doc-crawl-agent"
+version = "2.1.0"
+description = "Crawl technical documentation, index it locally, and answer questions from it with retrieval-augmented generation."
+readme = "README.md"
+requires-python = ">=3.12"
+license = { text = "MIT" }
+authors = [{ name = "VARUN P" }]
+keywords = ["rag", "crawler", "ollama", "chromadb", "documentation"]
+dependencies = [
+    "aiohttp>=3.14,<4",
+    "beautifulsoup4>=4.15,<5",
+    "chromadb>=1.5,<2",
+    "ollama>=0.6,<1",
+    "pydantic>=2.14,<3",
+    "pydantic-settings>=2.16,<3",
+    "streamlit>=1.68,<2",
+    "tenacity>=9.2,<10",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=9.2,<10",
+    "pytest-asyncio>=1.5,<2",
+    "ruff>=0.17,<1",
+]
+
+[project.scripts]
+doc-crawl = "doc_crawl_agent.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/doc_crawl_agent"]
+
+[tool.pytest.ini_options]
+minversion = "9.0"
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["tests"]
+addopts = "-q --strict-markers --strict-config"
+markers = ["network: requires outbound network access (skipped by default)"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "SIM", "ASYNC", "RUF", "PERF", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S311", "ASYNC230"]
